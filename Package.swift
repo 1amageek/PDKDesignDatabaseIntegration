@@ -29,7 +29,7 @@ let package = Package(
         .package(url: "https://github.com/1amageek/DesignDatabase.git", revision: "78f1c2e28e804e7c750014827e9f18c88c2272e3"),
         .package(
             url: "https://github.com/1amageek/PDKKit.git",
-            revision: "c2b143f566b1e92308dfdebb2764067a141da75a"
+            revision: "04a0be1c6e977ee67346680081cf4967b84f8fb7"
         ),
         .package(
             url: "https://github.com/1amageek/database-kit.git",
