@@ -29,7 +29,7 @@ let package = Package(
         .package(url: "https://github.com/1amageek/DesignDatabase.git", revision: "78f1c2e28e804e7c750014827e9f18c88c2272e3"),
         .package(
             url: "https://github.com/1amageek/PDKKit.git",
-            revision: "06212417a47d8dec4a3c541a0612a1ac08e66b45"
+            revision: "9b1dfa27c1bd2866466926bba63f3ae0c5873541"
         ),
         .package(
             url: "https://github.com/1amageek/database-kit.git",
@@ -53,10 +53,12 @@ let package = Package(
                 .product(name: "CircuiteFoundationCrypto", package: "CircuiteFoundation"),
                 .product(name: "DesignDatabaseCore", package: "DesignDatabase"),
                 .product(name: "PDKCore", package: "PDKKit"),
+                .product(name: "PDKProfileAdmission", package: "PDKKit"),
                 .product(name: "DatabaseKit", package: "database-kit"),
                 .product(name: "DatabaseTypes", package: "database-types"),
                 .product(name: "DatabaseTypesFoundation", package: "database-types"),
-            ]
+            ],
+            exclude: ["DESIGN.md", "ProfileRetention/DESIGN.md"]
         ),
         .target(
             name: "PDKDesignDatabaseRuntimeAdapter",
@@ -68,7 +70,26 @@ let package = Package(
                 .product(name: "DesignDatabaseRuntime", package: "DesignDatabase"),
                 .product(name: "PDKCore", package: "PDKKit"),
                 .product(name: "Database", package: "database-framework"),
-            ]
+            ],
+            exclude: ["DESIGN.md", "ProfileRetention/DESIGN.md"]
+        ),
+        .testTarget(
+            name: "PDKDatabaseProfileTests",
+            dependencies: [
+                "PDKDesignDatabaseSchema",
+                "PDKDesignDatabaseRuntimeAdapter",
+                .product(name: "CircuiteFoundation", package: "CircuiteFoundation"),
+                .product(name: "CircuiteFoundationCrypto", package: "CircuiteFoundation"),
+                .product(name: "Database", package: "database-framework"),
+                .product(name: "DesignDatabaseCore", package: "DesignDatabase"),
+                .product(name: "DesignDatabaseRuntime", package: "DesignDatabase"),
+                .product(name: "PDKCore", package: "PDKKit"),
+                .product(name: "PDKDiscovery", package: "PDKKit"),
+                .product(name: "PDKProfileAdmission", package: "PDKKit"),
+                .product(name: "PDKSourceCapture", package: "PDKKit"),
+                .product(name: "PDKSpiceProfileInspection", package: "PDKKit"),
+            ],
+            exclude: ["DESIGN.md"]
         ),
         .testTarget(
             name: "PDKDesignDatabaseIntegrationTests",

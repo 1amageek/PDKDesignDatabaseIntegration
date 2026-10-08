@@ -3,8 +3,10 @@
 ## Purpose and Scope
 
 Host-only domain schema and runtime integration. Parent: [LSI](../DESIGN.md).
-This adoption owns exact package dependencies; existing domain implementation
-remains unchanged. SwiftPM target boundaries are listed in [Package.swift](Package.swift).
+This package owns canonical process/profile facets and admitted profile runtime
+ingestion, retained claim reading and exact re-admission. SwiftPM target boundaries are listed in [Package.swift](Package.swift).
+Children: [Schema](Sources/PDKDesignDatabaseSchema/DESIGN.md) and
+[Runtime](Sources/PDKDesignDatabaseRuntimeAdapter/DESIGN.md).
 
 ## Responsibilities and Boundaries
 
@@ -14,12 +16,14 @@ Domain engines own algorithms; DesignDatabase owns storage and publication.
 
 ## Related Designs
 
-| Design | Relationship | Contract Used | Cautions |
-|---|---|---|---|
-| [LSI](../DESIGN.md) | parent | Integration boundary | Host-only dependencies stay outside portable domains |
-| [PDKKit](../PDKKit/DESIGN.md) | depends on | Existing public products pinned by Package.swift | Agree with the composing host revision |
-| [DesignDatabase](../DesignDatabase/DESIGN.md) | depends on | Exact revision, facets and runtime contribution | Fixed public database API |
-| [Xcircuite](../Xcircuite/DESIGN.md) | used by | Schema and runtime adapter products | Resolve exact revisions without overrides |
+| Design | Relationship | Contract Used | Summary | Cautions |
+|---|---|---|---|---|
+| [LSI](../DESIGN.md) | parent | Integration boundary | Defines host domain integration | Host-only dependencies stay outside portable domains |
+| [Schema](Sources/PDKDesignDatabaseSchema/DESIGN.md) | child | Canonical state and plans | Owns process and profile persistence meaning | Serialized claims do not grant admission |
+| [Runtime](Sources/PDKDesignDatabaseRuntimeAdapter/DESIGN.md) | child | Contributions, ingestion and reading | Composes schemas with database runtime | Host explicitly registers contributions |
+| [PDKKit](../PDKKit/DESIGN.md) | depends on | Existing public products pinned by Package.swift | Supplies checked PDK values and admission | Agree with the composing host revision |
+| [DesignDatabase](../DesignDatabase/DESIGN.md) | depends on | Exact revision, facets and runtime contribution | Owns immutable publication and storage | Fixed public database API |
+| [Xcircuite](../Xcircuite/DESIGN.md) | used by | Schema and runtime adapter products | Composes domain integration in the project host | Resolve exact revisions without overrides |
 
 ## Architecture
 
@@ -38,33 +42,13 @@ PDK input-only database admission does not become producer-output admission.
 
 ## Verification and Change Impact
 
-Existing schema/runtime tests own domain behavior. This dependency-only adoption
-requires the composing host to build affected products and verify canonical PDK
-source identity, descriptor refusal and ordinary exact dependency resolution.
-It does not establish process qualification or unexecuted runtime test coverage.
-
-### Proposed profile retention boundary
-
-[PDKCore Profile](../PDKKit/Sources/PDKCore/Profile/DESIGN.md) owns profile values
-and canonical selection identity. This host schema stores the serializable
-profile definition/claim and exact source bindings only after checked domain
-admission. A stored claim does not reconstruct AdmittedPDKProfile. Reopen/replay
-uses exact revision/source bindings and re-admission; location profiles and mounts
-remain availability. Reuse the existing exact dependency lock and single-database
-immutable mutation plan/publication/CAS path. Do not add a profile lock service
-or write through dependency databases.
-
-Current input-only descriptor policy is preserved. A producer-output capture may
-be inspected, but publishing it requires an explicit domain schema plan with
-matching input descriptors and retained producer lineage; no automatic relabeling
-or profile alias grants publication. New profile facets/source graph meaning
-requires an explicit schema/codec version, canonical ordering and missing/extra/
-conflicting-source refusal. Existing PDKDatabaseProcessState cannot be represented
-as already containing these proposed facets. Schema/runtime tests own exact
-retention and rejection; profile admission owns parsing and source guarantees.
-
-Schema constructors validate canonical claims but do not attest read-time
-admission. The host runtime ingestion path requires the checked admitted profile
-and exact source bindings before compiling a publication plan; the runtime may
-add the admission product dependency without importing it into portable domains.
-Replayed canonical data always remains a claim until exact re-admission succeeds.
+Existing schema/runtime tests verify process-v1 behavior. The
+[Schema](Sources/PDKDesignDatabaseSchema/DESIGN.md) and
+[Runtime](Sources/PDKDesignDatabaseRuntimeAdapter/DESIGN.md) own the implemented
+profile contracts and link their dedicated behavioral test owner. Three profile
+methods verify canonical claim/graph retention, input-only descriptor and exact
+binding refusals, and actual SQLite close/reopen followed by fresh re-admission.
+The five existing process methods retain in-memory regression evidence.
+These proofs cover the native host paths exercised; they do not establish
+numerical correctness or process qualification. Changes to either module require
+checking its direct consumers and the composing host's explicit registration.
