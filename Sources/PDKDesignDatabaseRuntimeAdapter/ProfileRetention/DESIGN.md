@@ -29,6 +29,10 @@ compatibility shim for old profile plans because no prior profile schema existed
 Materialization restores validated bytes without repeating admission or external I/O. Physical write identity is content-addressed.
 Reader selects only exact snapshot facet root, verifies contiguous bounded pages, metadata/bytes/digest and canonical encoding.
 Reader returns claim with snapshot revision/root; it never reconstructs an admitted token.
+The public retained value can be constructed by callers. Its revision/root fields
+are data, not an authenticated database proof. The host must obtain it from the
+requested authenticated exact snapshot and compare database/revision/facet/lock
+scope before replay; the replayer does not independently authorize that scope.
 Replay requires explicit definition/manifest bindings equal to retained references, supplied availability and actual shared resources.
 Fresh admission and full Core matchesExactly must succeed before returning the actual retained AdmittedPDKProfile.
 ## State, Ownership, and Lifecycle
@@ -36,6 +40,9 @@ Reader/replay do not close caller snapshot/resources. Returned admitted owner re
 Prepared mutations own immutable pages. No callbacks or I/O occur under locks; production state is immutable.
 ## Failure, Concurrency, and Constraints
 Page count/fetch/document bounds belong to database read policy; PDK admission has its distinct supplied owner.
+Canonical JSON encoding's output limit is checked after encoding; this is not a
+cooperative allocation-admission guarantee. That existing document boundary is
+separate from source/parser accounting and host numerical limits.
 Typed replay and intake failures preserve lower causes. No default roots or current/latest revision substitutes are selected.
 ## Verification and Change Impact
 [Profile tests](../../../Tests/PDKDatabaseProfileTests/DESIGN.md) own actual SQLite close/reopen and exact replay/include drift refusal,
@@ -46,3 +53,8 @@ Public interfaces are `PDKDatabaseProfileIngesting.compile(admitted:sourceBindin
 existing exact plan scope values; reader returns revision/root/state; replay returns
 the actual admitted owner. Runtime requires PDKProfileAdmission; dedicated fixtures
 also require PDKDiscovery, PDKSourceCapture and PDKSpiceProfileInspection.
+
+Host registration, revision/root/lock authentication and execution resume are owned
+by [ProfileExecution](../../../../Xcircuite/Sources/Xcircuite/ProfileExecution/DESIGN.md).
+This clarification does not change the implemented schema/runtime API or invalidate
+its SQLite reopen/replay evidence; host integration remains unimplemented.
