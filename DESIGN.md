@@ -42,3 +42,29 @@ Existing schema/runtime tests own domain behavior. This dependency-only adoption
 requires the composing host to build affected products and verify canonical PDK
 source identity, descriptor refusal and ordinary exact dependency resolution.
 It does not establish process qualification or unexecuted runtime test coverage.
+
+### Proposed profile retention boundary
+
+[PDKCore Profile](../PDKKit/Sources/PDKCore/Profile/DESIGN.md) owns profile values
+and canonical selection identity. This host schema stores the serializable
+profile definition/claim and exact source bindings only after checked domain
+admission. A stored claim does not reconstruct AdmittedPDKProfile. Reopen/replay
+uses exact revision/source bindings and re-admission; location profiles and mounts
+remain availability. Reuse the existing exact dependency lock and single-database
+immutable mutation plan/publication/CAS path. Do not add a profile lock service
+or write through dependency databases.
+
+Current input-only descriptor policy is preserved. A producer-output capture may
+be inspected, but publishing it requires an explicit domain schema plan with
+matching input descriptors and retained producer lineage; no automatic relabeling
+or profile alias grants publication. New profile facets/source graph meaning
+requires an explicit schema/codec version, canonical ordering and missing/extra/
+conflicting-source refusal. Existing PDKDatabaseProcessState cannot be represented
+as already containing these proposed facets. Schema/runtime tests own exact
+retention and rejection; profile admission owns parsing and source guarantees.
+
+Schema constructors validate canonical claims but do not attest read-time
+admission. The host runtime ingestion path requires the checked admitted profile
+and exact source bindings before compiling a publication plan; the runtime may
+add the admission product dependency without importing it into portable domains.
+Replayed canonical data always remains a claim until exact re-admission succeeds.
