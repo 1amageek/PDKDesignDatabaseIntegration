@@ -26,10 +26,10 @@ let package = Package(
             named: "CircuiteFoundation",
             exactVersion: "26.812.0"
         ),
-        .package(url: "https://github.com/1amageek/DesignDatabase.git", revision: "78f1c2e28e804e7c750014827e9f18c88c2272e3"),
+        .package(url: "https://github.com/1amageek/DesignDatabase.git", revision: "11df4ff7d905d642b5935defb3bc1fbcfefda038"),
         .package(
             url: "https://github.com/1amageek/PDKKit.git",
-            revision: "9b1dfa27c1bd2866466926bba63f3ae0c5873541"
+            revision: "14f7b508dd8961ed4bfa6d6e29600fdc5c6ae9f5"
         ),
         .package(
             url: "https://github.com/1amageek/database-kit.git",
