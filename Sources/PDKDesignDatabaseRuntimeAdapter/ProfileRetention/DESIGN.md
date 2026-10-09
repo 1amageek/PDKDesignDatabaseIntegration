@@ -57,4 +57,7 @@ also require PDKDiscovery, PDKSourceCapture and PDKSpiceProfileInspection.
 Host registration, revision/root/lock authentication and execution resume are owned
 by [ProfileExecution](../../../../Xcircuite/Sources/Xcircuite/ProfileExecution/DESIGN.md).
 This clarification does not change the implemented schema/runtime API or invalidate
-its SQLite reopen/replay evidence; host integration remains unimplemented.
+its SQLite reopen/replay evidence. Host registration, authenticated exact-scope
+replay and resume are implemented and behaviorally verified by the linked Host
+owner and its dedicated `ProfileExecutionTests` product. This component does not
+authenticate a caller-created retained value on behalf of that Host.
