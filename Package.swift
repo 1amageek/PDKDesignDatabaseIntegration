@@ -10,7 +10,7 @@ func releasedDependency(named name: String, exactVersion: Version) -> Package.De
 
 let package = Package(
     name: "PDKDesignDatabaseIntegration",
-    platforms: [.macOS(.v26)],
+    platforms: [.macOS("27.0")],
     products: [
         .library(
             name: "PDKDesignDatabaseSchema",
@@ -25,7 +25,7 @@ let package = Package(
         .package(url: "https://github.com/1amageek/CircuiteFoundation.git", revision: "ae88104c556f5802819713ed741f5b2fffffc2d9"),
         .package(url: "https://github.com/1amageek/DesignDatabase.git", revision: "11df4ff7d905d642b5935defb3bc1fbcfefda038"),
         .package(url: "https://github.com/1amageek/PDKKit.git",
-            revision: "c3491863601c16357e40e57dd2f6a7b648535c6a"
+            revision: "58fa393275080e0a88dc8ac9f8a95fc0c054b019"
         ),
         .package(
             url: "https://github.com/1amageek/database-kit.git",

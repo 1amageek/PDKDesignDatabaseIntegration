@@ -42,6 +42,8 @@ PDK input-only database admission does not become producer-output admission.
 
 ## Verification and Change Impact
 
+The package manifest consumes the [CoreSpice host deployment contract](../CoreSpice/DESIGN.md#responsibilities-and-boundaries) through its exact dependency closure. Changes to that contract require resolution and affected host-product verification.
+
 Existing schema/runtime tests verify process-v1 behavior. The
 [Schema](Sources/PDKDesignDatabaseSchema/DESIGN.md) and
 [Runtime](Sources/PDKDesignDatabaseRuntimeAdapter/DESIGN.md) own the implemented
