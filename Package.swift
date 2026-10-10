@@ -25,7 +25,7 @@ let package = Package(
         .package(url: "https://github.com/1amageek/CircuiteFoundation.git", revision: "ae88104c556f5802819713ed741f5b2fffffc2d9"),
         .package(url: "https://github.com/1amageek/DesignDatabase.git", revision: "11df4ff7d905d642b5935defb3bc1fbcfefda038"),
         .package(url: "https://github.com/1amageek/PDKKit.git",
-            revision: "0dcc32a46c950b346b8f505067792b038b7b32a1"
+            revision: "ada919723cad21aa40a33ee600fb558e5c3b7011"
         ),
         .package(
             url: "https://github.com/1amageek/database-kit.git",
