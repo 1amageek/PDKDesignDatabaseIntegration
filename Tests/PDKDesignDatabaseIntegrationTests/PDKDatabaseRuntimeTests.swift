@@ -3,13 +3,14 @@ import CircuiteFoundationCrypto
 import Database
 import DesignDatabaseCore
 import DesignDatabaseRuntime
+import Foundation
 import PDKDesignDatabaseRuntimeAdapter
 import PDKDesignDatabaseSchema
 import Testing
 
 @Suite("PDK DesignDatabase runtime")
 struct PDKDatabaseRuntimeTests {
-    @Test("candidate process state round-trips while an invalid overlay publishes nothing")
+    @Test("candidate process state round-trips while an invalid overlay publishes nothing", .timeLimit(.minutes(1)))
     func candidateRoundTripAndInvalidOverlayRejection() async throws {
         let registration = try DesignDatabaseRuntimeRegistrationBuilder().build(
             schemaVersion: Schema.Version(1, 0, 0),
@@ -34,16 +35,28 @@ struct PDKDatabaseRuntimeTests {
             initialSchemaBundle: registration.designSchemaBundle,
             registrationDigest: registration.registrationDigest
         )
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pdk-runtime-" + UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer {
+            do { try FileManager.default.removeItem(at: directory) }
+            catch { Issue.record("The SQLite fixture could not remove its directory: \(error)") }
+        }
+        let containerProvider = PDKSQLiteTestContainerProvider(
+            path: directory.appendingPathComponent("database.sqlite").path
+        )
+        let authorizer = PDKReadTestAuthorizer()
         let provider = DesignDatabaseRuntimeProvider(
             registration: registration,
-            containerProvider: PDKDatabaseTestContainerProvider(),
+            containerProvider: containerProvider,
             authorizationSubjectScopeID: subjectScopeID,
             creationRequestedAuthorization: DesignDatabaseAuthorizationGrantSet([
                 .read,
                 .proposeCandidate,
                 .inspectOwnOperationOutcome,
+                .retain,
             ]),
-            authorizer: PDKDatabaseTestAuthorizer()
+            authorizer: authorizer
         )
         let handle = try await provider.create(DesignDatabaseCreateRequest(
             locator: locator,
@@ -54,7 +67,25 @@ struct PDKDatabaseRuntimeTests {
             declaredFeatureCapabilities: capabilities,
             requestDigest: canonicalCreate.requestDigest
         ))
+        defer {
+            _ = await handle.close()
+            _ = await provider.close()
+        }
         let genesis = handle.genesisRevision
+        let closedGenesis = try await handle.openSnapshot(at: genesis)
+        #expect(await closedGenesis.close() == .closed)
+        do {
+            _ = try await PDKDesignDatabaseSnapshotReader().readProcess(
+                from: closedGenesis, budget: PDKDatabaseReadBudget()
+            )
+            Issue.record("A closed absent process facet returned a successful read.")
+        } catch DesignDatabaseRuntimeReadError.snapshotClosed {}
+        do {
+            _ = try await NativePDKDatabaseProfileReader().readProfile(
+                from: closedGenesis, budget: PDKDatabaseReadBudget()
+            )
+            Issue.record("A closed absent profile facet returned a successful read.")
+        } catch DesignDatabaseRuntimeReadError.snapshotClosed {}
         let fixture = try makePDKFixture()
         let state = try PDKDatabaseProcessState(
             manifest: fixture.manifest,
@@ -73,11 +104,64 @@ struct PDKDatabaseRuntimeTests {
             handle: handle
         )
         let candidate = try await handle.openSnapshot(at: receipt.candidateRevision)
+        defer { _ = await candidate.close() }
         let restored = try await PDKDesignDatabaseSnapshotReader().readProcess(
             from: candidate,
             budget: PDKDatabaseReadBudget()
         )
         #expect(restored == state)
+        let document = try PDKDatabaseCanonicalDocument(state: state)
+        let exactBudget = try PDKDatabaseReadBudget(maximumDocumentByteCount: document.canonicalData.count)
+        #expect(try await PDKDesignDatabaseSnapshotReader().readProcess(from: candidate, budget: exactBudget) == state)
+        do {
+            _ = try await PDKDesignDatabaseSnapshotReader().readProcess(
+                from: candidate,
+                budget: PDKDatabaseReadBudget(maximumDocumentByteCount: document.canonicalData.count - 1)
+            )
+            Issue.record("A process document exceeded its caller byte budget.")
+        } catch PDKDatabaseReadError.documentByteBudgetExceeded {}
+        let originalPage = try #require(document.pages.first)
+        #expect(document.pages.count == 1)
+        var corruptPage = originalPage
+        corruptPage.documentByteCount = UInt64.max
+        try await containerProvider.rewriteProcessPage(corruptPage)
+        do {
+            _ = try await PDKDesignDatabaseSnapshotReader().readProcess(from: candidate, budget: exactBudget)
+            Issue.record("Unbounded persisted metadata reached document assembly.")
+        } catch PDKDatabaseReadError.documentByteBudgetExceeded {}
+        corruptPage.documentByteCount = 1
+        try await containerProvider.rewriteProcessPage(corruptPage)
+        do {
+            _ = try await PDKDesignDatabaseSnapshotReader().readProcess(
+                from: candidate, budget: PDKDatabaseReadBudget(maximumDocumentByteCount: 1)
+            )
+            Issue.record("Returned process payloads exceeded the cumulative byte budget.")
+        } catch PDKDatabaseReadError.documentByteBudgetExceeded {}
+        try await containerProvider.rewriteProcessPage(originalPage)
+        corruptPage = originalPage
+        corruptPage.documentByteCount -= 1
+        try await containerProvider.rewriteProcessPage(corruptPage)
+        do {
+            _ = try await PDKDesignDatabaseSnapshotReader().readProcess(from: candidate, budget: exactBudget)
+            Issue.record("An inconsistent declared byte count reached decoding.")
+        } catch PDKDatabaseReadError.byteCountMismatch {}
+        try await containerProvider.rewriteProcessPage(originalPage)
+        corruptPage = originalPage
+        corruptPage.payload = ByteString(repeating: 0, count: originalPage.payload.count)
+        try await containerProvider.rewriteProcessPage(corruptPage)
+        do {
+            _ = try await PDKDesignDatabaseSnapshotReader().readProcess(from: candidate, budget: exactBudget)
+            Issue.record("A corrupt process payload passed its exact facet root.")
+        } catch PDKDatabaseReadError.facetRootMismatch {}
+        try await containerProvider.rewriteProcessPage(originalPage)
+        corruptPage = originalPage
+        corruptPage.ordinal = 1
+        try await containerProvider.rewriteProcessPage(corruptPage)
+        do {
+            _ = try await PDKDesignDatabaseSnapshotReader().readProcess(from: candidate, budget: exactBudget)
+            Issue.record("A noncontiguous process document was accepted.")
+        } catch PDKDatabaseReadError.nonContiguousPages {}
+        try await containerProvider.rewriteProcessPage(originalPage)
         #expect(try await handle.resolve(.named(.main)) == genesis)
         #expect(await candidate.close() == .closed)
 
@@ -111,8 +195,52 @@ struct PDKDatabaseRuntimeTests {
             Issue.record("The in-memory invalid PDK outcome was unknown.")
         }
         #expect(try await handle.resolve(.named(.main)) == genesis)
+        let retentionOperation = try DesignDatabaseOperationID(rawValue: "retain-pdk-process")
+        let claimID = try DesignRevisionRetentionID(rawValue: "pdk-process-input")
+        let reason = try DesignRevisionRetentionReason(rawValue: "exact-domain-input")
+        let retention = DesignRevisionRetentionRequest(
+            operationID: retentionOperation, claimID: claimID, revision: receipt.candidateRevision,
+            reason: reason, evidenceDigest: document.facetRootDigest,
+            requestDigest: try DesignRevisionRetentionDigest.retainingRequest(
+                operationID: retentionOperation, claimID: claimID, revision: receipt.candidateRevision,
+                reason: reason, evidenceDigest: document.facetRootDigest, using: SHA256ContentDigester()
+            )
+        )
+        guard case .applied = try await handle.retain(retention) else {
+            throw PDKDatabaseRuntimeTestFailure("The exact process retention was not applied.")
+        }
         #expect(await handle.close() == .closed)
         #expect(await provider.close() == .closed)
+        let reopenedProvider = DesignDatabaseRuntimeProvider(
+            registration: registration, containerProvider: containerProvider,
+            authorizationSubjectScopeID: subjectScopeID,
+            creationRequestedAuthorization: DesignDatabaseAuthorizationGrantSet([.read]),
+            authorizer: authorizer
+        )
+        let reopened = try await reopenedProvider.open(DesignDatabaseOpenRequest(
+            locator: locator, expectedDatabaseID: databaseID,
+            requiredFeatureCapabilities: capabilities,
+            requestedAuthorization: DesignDatabaseAuthorizationGrantSet([.read])
+        ))
+        defer {
+            _ = await reopened.close()
+            _ = await reopenedProvider.close()
+        }
+        let current = try #require(await reopened.currentRetentionClaim(claimID: claimID))
+        #expect(current.revision == receipt.candidateRevision)
+        #expect(current.ownerSubjectScopeID == subjectScopeID)
+        #expect(current.state == .active && current.generation == 1)
+        let reopenedSnapshot = try await reopened.openSnapshot(at: current.revision)
+        defer { _ = await reopenedSnapshot.close() }
+        #expect(try await PDKDesignDatabaseSnapshotReader().readProcess(from: reopenedSnapshot, budget: exactBudget) == state)
+        #expect(await reopenedSnapshot.close() == .closed)
+        await authorizer.setReadAllowed(false)
+        do {
+            _ = try await reopened.openSnapshot(at: current.revision)
+            Issue.record("A revoked read grant admitted a new exact snapshot.")
+        } catch DesignDatabaseError.unauthorized {}
+        #expect(await reopened.close() == .closed)
+        #expect(await reopenedProvider.close() == .closed)
     }
 
     private func makePlan(

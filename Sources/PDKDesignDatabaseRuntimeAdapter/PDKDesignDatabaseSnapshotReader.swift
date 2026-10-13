@@ -13,18 +13,16 @@ public struct PDKDesignDatabaseSnapshotReader:
         budget: PDKDatabaseReadBudget
     ) async throws -> PDKDatabaseProcessState? {
         let facetID = try PDKDatabaseFacet.process.designFacetID
-        guard let expectedRoot = snapshot.facetRoots.first(where: {
-            $0.facetID == facetID
-        })?.digest else {
-            return nil
-        }
         guard let runtimeSnapshot = snapshot as? DesignDatabaseRuntimeSnapshot else {
             throw PDKDatabaseReadError.unsupportedSnapshotImplementation
         }
         return try await runtimeSnapshot.withRuntimeReads(
             maximumReadCount: try budget.runtimeReadCount
         ) { reads in
-            try await PDKDatabaseRuntimeProcessReader().read(
+            guard let expectedRoot = snapshot.facetRoots.first(where: {
+                $0.facetID == facetID
+            })?.digest else { return nil }
+            return try await PDKDatabaseRuntimeProcessReader().read(
                 expectedRoot: expectedRoot,
                 from: reads,
                 budget: budget

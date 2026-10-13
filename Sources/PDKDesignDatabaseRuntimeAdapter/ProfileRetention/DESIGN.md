@@ -40,6 +40,9 @@ Reader/replay do not close caller snapshot/resources. Returned admitted owner re
 Prepared mutations own immutable pages. No callbacks or I/O occur under locks; production state is immutable.
 ## Failure, Concurrency, and Constraints
 Page count/fetch/document bounds belong to database read policy; PDK admission has its distinct supplied owner.
+The [Runtime owner](../DESIGN.md#contracts-and-invariants) defines the caller byte
+budget and live snapshot admission shared with process reads. Profile reads also
+retain their existing canonical profile document maximum.
 Canonical JSON encoding's output limit is checked after encoding; this is not a
 cooperative allocation-admission guarantee. That existing document boundary is
 separate from source/parser accounting and host numerical limits.

@@ -50,7 +50,9 @@ Existing schema/runtime tests verify process-v1 behavior. The
 profile contracts and link their dedicated behavioral test owner. Three profile
 methods verify canonical claim/graph retention, input-only descriptor and exact
 binding refusals, and actual SQLite close/reopen followed by fresh re-admission.
-The five existing process methods retain in-memory regression evidence.
+The process/schema methods retain canonical-state and publication/refusal evidence;
+the [Runtime owner](Sources/PDKDesignDatabaseRuntimeAdapter/DESIGN.md) defines the
+bounded exact-reader and public SQLite retention/reopen proof.
 These proofs cover the native host paths exercised; they do not establish
 numerical correctness or process qualification. Changes to either module require
 checking its direct consumers and the composing host's explicit registration.

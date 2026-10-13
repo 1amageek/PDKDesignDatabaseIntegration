@@ -122,6 +122,19 @@ struct ProfileDatabaseTests {
                 let candidate = try await reopened.openSnapshot(at: receipt.candidateRevision)
                 do {
                     let retained = try #require(await NativePDKDatabaseProfileReader().readProfile(from: candidate, budget: PDKDatabaseReadBudget()))
+                    let retainedByteCount = try PDKDatabaseProfileCodec.encode(retained.state).count
+                    do {
+                        _ = try await NativePDKDatabaseProfileReader().readProfile(
+                            from: candidate, budget: PDKDatabaseReadBudget(maximumDocumentByteCount: retainedByteCount - 1)
+                        )
+                        Issue.record("A retained profile exceeded its caller document budget")
+                    } catch PDKDatabaseReadError.documentByteBudgetExceeded {}
+                    let boundedRetained = try #require(await NativePDKDatabaseProfileReader().readProfile(
+                        from: candidate, budget: PDKDatabaseReadBudget(maximumDocumentByteCount: retainedByteCount)
+                    ))
+                    #expect(boundedRetained.revision == retained.revision)
+                    #expect(boundedRetained.facetRootDigest == retained.facetRootDigest)
+                    #expect(boundedRetained.state == retained.state)
                     #expect(retained.revision == receipt.candidateRevision)
                     #expect(try retained.state.claim.matchesExactly(admitted.claim, resources: resources))
                     #expect(try await PDKDesignDatabaseSnapshotReader().readProcess(from: candidate, budget: PDKDatabaseReadBudget()) == nil)

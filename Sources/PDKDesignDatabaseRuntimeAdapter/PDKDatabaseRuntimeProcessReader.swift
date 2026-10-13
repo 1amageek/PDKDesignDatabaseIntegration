@@ -26,6 +26,7 @@ public struct PDKDatabaseRuntimeProcessReader: Sendable {
         var pages: [PDKDatabaseFacetPage] = []
         pages.reserveCapacity(min(budget.maximumPageCount, budget.pageFetchLimit))
         var continuation: DatabaseScanContinuation?
+        var payloadByteCount = 0
         repeat {
             let page = try await reads.scan(
                 PDKDatabaseFacetPage.self,
@@ -33,26 +34,34 @@ public struct PDKDatabaseRuntimeProcessReader: Sendable {
                 after: continuation,
                 limit: budget.pageFetchLimit
             )
-            pages.append(contentsOf: page.items)
-            guard pages.count <= budget.maximumPageCount else {
+            guard page.items.count <= budget.maximumPageCount - pages.count else {
                 throw PDKDatabaseReadError.pageBudgetExceeded(
                     limit: budget.maximumPageCount
                 )
             }
+            for item in page.items {
+                _ = try budget.documentCapacity(item.documentByteCount)
+                payloadByteCount = try budget.addingPayloadBytes(item.payload.count, to: payloadByteCount)
+            }
+            pages.append(contentsOf: page.items)
             continuation = page.continuation
         } while continuation != nil
-        return try decode(pages: pages, expectedRoot: expectedRoot)
+        return try decode(pages: pages, expectedRoot: expectedRoot,
+                          payloadByteCount: payloadByteCount, budget: budget)
     }
 
     private func decode(
         pages: [PDKDatabaseFacetPage],
-        expectedRoot: ContentDigest
+        expectedRoot: ContentDigest,
+        payloadByteCount: Int,
+        budget: PDKDatabaseReadBudget
     ) throws -> PDKDatabaseProcessState {
         guard let first = pages.first else {
             throw PDKDatabaseReadError.missingFacetPages
         }
         let ordered = pages.sorted { $0.ordinal < $1.ordinal }
-        guard first.pageCount == UInt64(ordered.count),
+        guard first.documentDigest == expectedRoot.hexadecimalValue,
+              first.pageCount == UInt64(ordered.count),
               ordered.allSatisfy({ page in
                   page.facetID == PDKDatabaseFacet.process.rawValue
                       && page.pageCount == first.pageCount
@@ -66,8 +75,11 @@ public struct PDKDatabaseRuntimeProcessReader: Sendable {
                 throw PDKDatabaseReadError.nonContiguousPages
             }
         }
-        guard let capacity = Int(exactly: first.documentByteCount) else {
-            throw PDKDatabaseReadError.inconsistentPageMetadata
+        let capacity = try budget.documentCapacity(first.documentByteCount)
+        guard payloadByteCount == capacity else {
+            throw PDKDatabaseReadError.byteCountMismatch(
+                expected: first.documentByteCount, actual: UInt64(payloadByteCount)
+            )
         }
         var data = Data()
         data.reserveCapacity(capacity)
