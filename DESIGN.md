@@ -56,3 +56,14 @@ bounded exact-reader and public SQLite retention/reopen proof.
 These proofs cover the native host paths exercised; they do not establish
 numerical correctness or process qualification. Changes to either module require
 checking its direct consumers and the composing host's explicit registration.
+
+## Final Dependency Floor Compatibility
+
+[Package.swift](Package.swift) owns the final exact CircuiteFoundation, PDKKit and
+DesignDatabase selectors. The canonical PDK/domain and database source contracts
+remain unchanged. Existing process and admitted-profile Runtime tests exercise
+actual public SQLite publication, source-binding refusal, bounded live reads,
+retained exact reopening and authorization through the final lower public source
+resource boundary. Existing schema/reader evidence remains valid; this adoption
+changes no model, codec, profile authority or domain law and does not qualify a
+manufacturing process or calibration data.
