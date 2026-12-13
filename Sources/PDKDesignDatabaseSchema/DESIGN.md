@@ -11,7 +11,7 @@ Domain schema owns payload meaning; DesignDatabase owns publication and storage.
 | [Package](../../DESIGN.md) | parent | Host schema boundary | Defines package composition | Portable PDK values remain independent |
 | [Profile retention](ProfileRetention/DESIGN.md) | child | Profile document and plan | Owns independent profile persistence | Preserve process-v1 contracts |
 | [Runtime](../PDKDesignDatabaseRuntimeAdapter/DESIGN.md) | used by | Canonical documents/plans | Materializes schema-owned payloads | Decode does not grant admission |
-| [Profile values](../../../PDKKit/Sources/PDKCore/Profile/DESIGN.md) | depends on | Checked claims | Supplies canonical domain identity | Preserve exact reference descriptors |
+| [Profile values](../../../../Foundation/PDKKit/Sources/PDKCore/Profile/DESIGN.md) | depends on | Checked claims | Supplies canonical domain identity | Preserve exact reference descriptors |
 ## Architecture
 ```text
 process-v1 -> existing pages/plans

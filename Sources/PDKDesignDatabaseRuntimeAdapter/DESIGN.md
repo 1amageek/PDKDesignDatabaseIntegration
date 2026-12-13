@@ -11,7 +11,7 @@ Validate and materialize immutable domain payloads; storage/publication is Desig
 | [Package](../../DESIGN.md) | parent | Host runtime boundary | Defines package composition | Storage remains database-owned |
 | [Profile retention](ProfileRetention/DESIGN.md) | child | Ingestion, reading and replay | Owns independent profile runtime paths | Host explicitly registers its contribution |
 | [Schema](../PDKDesignDatabaseSchema/DESIGN.md) | depends on | Canonical payloads | Supplies immutable domain documents | No admission from serialized data |
-| [Database](../../../DesignDatabase/DESIGN.md) | depends on | Runtime contributions and exact snapshots | Owns publication and exact read lifetime | Public API only |
+| [Database](../../../../Foundation/DesignDatabase/DESIGN.md) | depends on | Runtime contributions and exact snapshots | Owns publication and exact read lifetime | Public API only |
 ## Architecture
 ```text
 domain adapter -> validated capsule -> immutable writes -> exact snapshot

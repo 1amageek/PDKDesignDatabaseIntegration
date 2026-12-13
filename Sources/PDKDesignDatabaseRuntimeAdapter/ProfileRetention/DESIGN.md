@@ -12,8 +12,8 @@ Public mutation validation checks canonical untrusted state; it is not a global 
 |---|---|---|---|---|
 | [Runtime](../DESIGN.md) | parent | Native runtime boundary | Composes independent domain contributions | Host controls registration |
 | [Schema](../../PDKDesignDatabaseSchema/ProfileRetention/DESIGN.md) | depends on | Independent canonical document/pages | Supplies retained claim persistence | Preserve process-v1 identity |
-| [Admission](../../../../PDKKit/Sources/PDKProfileAdmission/Admission/DESIGN.md) | depends on | admit(request,resources:) | Supplies actual fresh admitted owners | Caller owns matching budget/deadline and close |
-| [Database](../../../../DesignDatabase/DESIGN.md) | depends on | Contribution, immutable capsule, exact snapshots | Owns persistent publication and reopening | Public Database facade; no private bypass |
+| [Admission](../../../../../Foundation/PDKKit/Sources/PDKProfileAdmission/Admission/DESIGN.md) | depends on | admit(request,resources:) | Supplies actual fresh admitted owners | Caller owns matching budget/deadline and close |
+| [Database](../../../../../Foundation/DesignDatabase/DESIGN.md) | depends on | Contribution, immutable capsule, exact snapshots | Owns persistent publication and reopening | Public Database facade; no private bypass |
 | [Profile tests](../../../Tests/PDKDatabaseProfileTests/DESIGN.md) | used by | Persistent reopen and exact replay | Owns behavioral runtime proof | Native host evidence only |
 ## Architecture
 ```text
@@ -58,7 +58,7 @@ the actual admitted owner. Runtime requires PDKProfileAdmission; dedicated fixtu
 also require PDKDiscovery, PDKSourceCapture and PDKSpiceProfileInspection.
 
 Host registration, revision/root/lock authentication and execution resume are owned
-by [ProfileExecution](../../../../Xcircuite/Sources/Xcircuite/ProfileExecution/DESIGN.md).
+by [ProfileExecution](../../../../../Platform/Xcircuite/Sources/Xcircuite/ProfileExecution/DESIGN.md).
 This clarification does not change the implemented schema/runtime API or invalidate
 its SQLite reopen/replay evidence. Host registration, authenticated exact-scope
 replay and resume are implemented and behaviorally verified by the linked Host

@@ -10,7 +10,7 @@ No availability URLs, roots or operational budgets enter canonical state. Decode
 | Design | Relationship | Contract Used | Summary | Cautions |
 |---|---|---|---|---|
 | [Schema](../DESIGN.md) | parent | Native schema boundary | Composes independent persistence responsibilities | Preserve process-v1 contracts |
-| [Core profile](../../../../PDKKit/Sources/PDKCore/Profile/DESIGN.md) | depends on | Claim/value codecs | Supplies the retained domain claim | Do not duplicate semantic schema |
+| [Core profile](../../../../../Foundation/PDKKit/Sources/PDKCore/Profile/DESIGN.md) | depends on | Claim/value codecs | Supplies the retained domain claim | Do not duplicate semantic schema |
 | [Runtime](../../PDKDesignDatabaseRuntimeAdapter/ProfileRetention/DESIGN.md) | used by | Canonical pages and plans | Publishes and reads profile documents | Admission is runtime ingestion responsibility |
 | [Profile tests](../../../Tests/PDKDatabaseProfileTests/DESIGN.md) | used by | Canonical payload and descriptor refusals | Owns behavioral schema proof | Native host evidence only |
 ## Architecture
